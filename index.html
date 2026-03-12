@@ -14,12 +14,15 @@
             overflow-x: hidden;
         }
         @media (max-width: 768px) {
-            body {
-                padding: 10px;
-            }
+            body { padding: 10px; }
         }
         .controls {
             margin-bottom: 30px;
+            text-align: center;
+        }
+        .table-controls {
+            margin-top: 30px;
+            margin-bottom: 20px;
             text-align: center;
         }
         button {
@@ -30,16 +33,12 @@
             color: #667eea;
             border: 2px solid #667eea;
             border-radius: 8px;
-            margin: 0 5px;
+            margin: 0 10px;
             transition: all 0.3s;
             font-weight: bold;
         }
         @media (max-width: 768px) {
-            button {
-                padding: 10px 12px;
-                font-size: 14px;
-                margin: 3px;
-            }
+            button { padding: 10px 12px; font-size: 14px; margin: 3px; }
         }
         button:hover {
             background: #667eea;
@@ -66,10 +65,7 @@
             box-shadow: 0 8px 24px rgba(0,0,0,0.2);
         }
         @media (max-width: 768px) {
-            table {
-                width: 100%;
-                font-size: 12px;
-            }
+            table { width: 100%; font-size: 12px; }
         }
         td {
             border: 2px solid #000;
@@ -82,21 +78,14 @@
             font-weight: 500;
         }
         @media (max-width: 768px) {
-            td {
-                padding: 25px 8px 5px 8px;
-                min-width: 40px;
-                font-size: 16px;
-                border: 1px solid #000;
-            }
+            td { padding: 25px 8px 5px 8px; min-width: 40px; font-size: 16px; border: 1px solid #000; }
         }
         td:hover:not(:empty) {
             background: #f0f4ff;
             transform: scale(1.15);
             box-shadow: 0 6px 16px rgba(102,126,234,0.4);
         }
-        td:empty::after {
-            content: '\00a0';
-        }
+        td:empty::after { content: '\00a0'; }
         .answer {
             opacity: 1;
             transition: opacity 0.3s ease;
@@ -122,12 +111,7 @@
             pointer-events: none;
         }
         @media (max-width: 768px) {
-            .arrow {
-                top: -15px;
-                left: 2px;
-                width: 40px;
-                height: 20px;
-            }
+            .arrow { top: -15px; left: 2px; width: 40px; height: 20px; }
         }
         .arrow svg {
             width: 100%;
@@ -143,12 +127,11 @@
             font-weight: bold;
         }
         @media (max-width: 768px) {
-            .plus-n {
-                top: -20px;
-                left: 18px;
-                font-size: 12px;
-            }
+            .plus-n { top: -20px; left: 18px; font-size: 12px; }
         }
+        .blue { color: blue; }
+        .green { color: green; }
+        .red { color: red; }
     </style>
 </head>
 <body>
@@ -185,6 +168,12 @@
             <td>11-9=2</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
         </tr>
     </table>
+    <div class="table-controls" id="table1-controls">
+        <button onclick="toggleHighlight(1, 'minuend')">被减数</button>
+        <button onclick="toggleHighlight(1, 'subtrahend')">减数</button>
+        <button onclick="toggleHighlight(1, 'difference')">差</button>
+        <button onclick="clearAllEffects(1)">消除</button>
+    </div>
 
     <table id="table2" style="display:none;">
         <tr>
@@ -212,6 +201,13 @@
             <td>18-9=9</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
         </tr>
     </table>
+    <div class="table-controls" id="table2-controls" style="display:none;">
+        <button onclick="toggleHighlight(2, 'minuend')">被减数</button>
+        <button onclick="toggleHighlight(2, 'subtrahend')">减数</button>
+        <button onclick="toggleHighlight(2, 'difference')">差</button>
+        <button onclick="toggleHighlight(2, 'onesDigit')">被减数的个位</button>
+        <button onclick="clearAllEffects(2)">消除</button>
+    </div>
 
     <table id="table3" style="display:none;">
         <tr>
@@ -239,16 +235,24 @@
             <td>18-9=9</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
         </tr>
     </table>
+    <div class="table-controls" id="table3-controls" style="display:none;">
+        <button onclick="toggleHighlight(3, 'minuend')">被减数</button>
+        <button onclick="toggleHighlight(3, 'subtrahend')">减数</button>
+        <button onclick="toggleHighlight(3, 'difference')">差</button>
+        <button onclick="clearAllEffects(3)">消除</button>
+    </div>
 
     <script>
         let answersHidden = false;
         let currentTable = 1;
+        let highlightStates = {1: {}, 2: {}, 3: {}};
 
         function showTable(num) {
             document.getElementById('table' + currentTable).style.display = 'none';
             document.getElementById('table' + num).style.display = 'table';
+            document.getElementById('table' + currentTable + '-controls').style.display = 'none';
+            document.getElementById('table' + num + '-controls').style.display = 'block';
             currentTable = num;
-
             document.querySelectorAll('.controls button').forEach((btn, index) => {
                 if (index === num) {
                     btn.classList.add('active');
@@ -256,11 +260,70 @@
                     btn.classList.remove('active');
                 }
             });
-
             if (answersHidden) {
                 toggleAnswers();
                 toggleAnswers();
             }
+        }
+
+        function toggleHighlight(tableNum, type) {
+            highlightStates[tableNum][type] = !highlightStates[tableNum][type];
+            applyHighlight(tableNum, type);
+        }
+
+        function clearAllEffects(tableNum) {
+            highlightStates[tableNum] = {};
+            document.querySelectorAll('#table' + tableNum + ' td:not(:empty)').forEach(td => {
+                td.dataset.clickState = '';
+                if (td.dataset.original) {
+                    td.textContent = td.dataset.original;
+                }
+            });
+        }
+
+        function applyHighlight(tableNum, type) {
+            const colorMap = {minuend: 'blue', subtrahend: 'green', difference: 'red'};
+            document.querySelectorAll('#table' + tableNum + ' td:not(:empty)').forEach(td => {
+                const text = td.dataset.original || td.textContent;
+                if (text.includes('-') && text.includes('=')) {
+                    if (!td.dataset.original) td.dataset.original = text;
+
+                    if (tableNum === 2 && td.dataset.clickState) {
+                        const parts = text.split(/[-=]/);
+                        const minuend = parseInt(parts[0]);
+                        const subtrahend = parseInt(parts[1]);
+                        const difference = parseInt(parts[2]);
+                        const onesDigit = minuend % 10;
+                        const tensDigit = Math.floor(minuend / 10);
+                        const n = Math.abs(onesDigit - difference);
+                        const states = highlightStates[tableNum];
+                        const onesStr = (states.minuend || states.onesDigit) ? '<span class="blue">' + onesDigit + '</span>' : onesDigit;
+                        const subStr = states.subtrahend ? '<span class="green">' + subtrahend + '</span>' : subtrahend;
+                        const diffStr = states.difference ? '<span class="red">' + difference + '</span>' : difference;
+
+                        if (td.dataset.clickState === '1') {
+                            td.innerHTML = `${tensDigit}<span class="digit-wrapper"><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${onesStr}</span>-${subStr}=<span class="digit-wrapper">${diffStr}</span>`;
+                        } else if (td.dataset.clickState === '2' || td.dataset.clickState === '3') {
+                            td.innerHTML = `${tensDigit}<span class="digit-wrapper"><span class="plus-n">+${n}</span><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${onesStr}</span>-${subStr}=<span class="digit-wrapper">${diffStr}</span>`;
+                        }
+                    } else {
+                        const parts = text.split(/[-=]/);
+                        const states = highlightStates[tableNum];
+                        let m;
+                        if (tableNum === 2 && states.onesDigit && !states.minuend) {
+                            const minuend = parseInt(parts[0]);
+                            const tensDigit = Math.floor(minuend / 10);
+                            const onesDigit = minuend % 10;
+                            m = tensDigit + '<span class="blue">' + onesDigit + '</span>';
+                        } else {
+                            m = states.minuend ? '<span class="blue">' + parts[0] + '</span>' : parts[0];
+                        }
+                        const s = states.subtrahend ? '<span class="green">' + parts[1] + '</span>' : parts[1];
+                        const d = states.difference ? '<span class="red">' + parts[2] + '</span>' : parts[2];
+                        td.innerHTML = m + '-' + s + '=' + d;
+                    }
+                }
+            });
         }
 
         function toggleAnswers() {
@@ -301,14 +364,18 @@
                         const onesDigit = minuend % 10;
                         const n = Math.abs(onesDigit - difference);
 
+                        const states = highlightStates[2];
+                        const tensDigit = Math.floor(minuend / 10);
+                        const onesStr = (states.minuend || states.onesDigit) ? '<span class="blue">' + onesDigit + '</span>' : onesDigit;
+                        const subStr = states.subtrahend ? '<span class="green">' + subtrahend + '</span>' : subtrahend;
+                        const diffStr = states.difference ? '<span class="red">' + difference + '</span>' : difference;
+
                         if (!this.dataset.clickState) {
                             this.dataset.clickState = '1';
-                            const tensDigit = Math.floor(minuend / 10);
-                            this.innerHTML = `${tensDigit}<span class="digit-wrapper"><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${onesDigit}</span>-${subtrahend}=<span class="digit-wrapper">${difference}</span>`;
+                            this.innerHTML = `${tensDigit}<span class="digit-wrapper"><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${onesStr}</span>-${subStr}=<span class="digit-wrapper">${diffStr}</span>`;
                         } else if (this.dataset.clickState === '1') {
                             this.dataset.clickState = '2';
-                            const tensDigit = Math.floor(minuend / 10);
-                            this.innerHTML = `${tensDigit}<span class="digit-wrapper"><span class="plus-n">+${n}</span><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${onesDigit}</span>-${subtrahend}=<span class="digit-wrapper">${difference}</span>`;
+                            this.innerHTML = `${tensDigit}<span class="digit-wrapper"><span class="plus-n">+${n}</span><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${onesStr}</span>-${subStr}=<span class="digit-wrapper">${diffStr}</span>`;
                         } else if (this.dataset.clickState === '2') {
                             this.dataset.clickState = '3';
                             const clickedTd = this;
@@ -332,7 +399,11 @@
                                         const cellOnesDigit = cellMinuend % 10;
                                         const cellN = Math.abs(cellOnesDigit - cellDifference);
                                         const cellTensDigit = Math.floor(cellMinuend / 10);
-                                        cell.innerHTML = `${cellTensDigit}<span class="digit-wrapper"><span class="plus-n">+${cellN}</span><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${cellOnesDigit}</span>-${cellSubtrahend}=<span class="digit-wrapper">${cellDifference}</span>`;
+                                        const states = highlightStates[2];
+                                        const onesStr = (states.minuend || states.onesDigit) ? '<span class="blue">' + cellOnesDigit + '</span>' : cellOnesDigit;
+                                        const subStr = states.subtrahend ? '<span class="green">' + cellSubtrahend + '</span>' : cellSubtrahend;
+                                        const diffStr = states.difference ? '<span class="red">' + cellDifference + '</span>' : cellDifference;
+                                        cell.innerHTML = `${cellTensDigit}<span class="digit-wrapper"><span class="plus-n">+${cellN}</span><span class="arrow"><svg><path d="M 5 25 Q 40 0, 75 25" stroke="red" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="red"/></marker></defs></svg></span>${onesStr}</span>-${subStr}=<span class="digit-wrapper">${diffStr}</span>`;
                                         cell.dataset.clickState = '3';
                                     }
                                 }
@@ -348,7 +419,21 @@
                                 const cell = tr.children[colIndex];
                                 if (cell && cell.dataset.clickState === '3') {
                                     cell.dataset.clickState = '';
-                                    cell.textContent = cell.dataset.original;
+                                    const cellText = cell.dataset.original;
+                                    const cellParts = cellText.split(/[-=]/);
+                                    const states = highlightStates[2];
+                                    let m;
+                                    if (states.onesDigit && !states.minuend) {
+                                        const minuend = parseInt(cellParts[0]);
+                                        const tensDigit = Math.floor(minuend / 10);
+                                        const onesDigit = minuend % 10;
+                                        m = tensDigit + '<span class="blue">' + onesDigit + '</span>';
+                                    } else {
+                                        m = states.minuend ? '<span class="blue">' + cellParts[0] + '</span>' : cellParts[0];
+                                    }
+                                    const s = states.subtrahend ? '<span class="green">' + cellParts[1] + '</span>' : cellParts[1];
+                                    const d = states.difference ? '<span class="red">' + cellParts[2] + '</span>' : cellParts[2];
+                                    cell.innerHTML = m + '-' + s + '=' + d;
                                 }
                             });
                         }
